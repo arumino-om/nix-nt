@@ -50,6 +50,29 @@ std::optional<std::filesystem::path> maybePath(PathView path);
 
 std::filesystem::path toOwnedPath(PathView path);
 
+/**
+ * Convert an OS-native path (e.g., "C:\\Users\\foo" or "C:/Users/foo")
+ * to a CanonPath-compatible Unix-style string ("/c/Users/foo").
+ *
+ * This is used at boundaries where user-supplied paths enter Nix's
+ * internal representation.
+ *
+ * If the input is already in Unix-style absolute form ("/foo/bar"),
+ * it's returned as-is.
+ */
+std::string osPathToCanonString(std::string_view osPath);
+
+
+/**
+ * Convert a CanonPath string to an OS-native path,
+ * prepending the configured store drive letter.
+ *
+ * "/Users/foo" → "C:\\Users\\foo"
+ */
+std::filesystem::path canonStringToOSPath(std::string_view canonStr);
+
+const std::string & getStoreDrive();
+
 template<>
 struct json_avoids_null<std::filesystem::path> : std::true_type
 {};
