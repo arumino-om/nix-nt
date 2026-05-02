@@ -26,6 +26,8 @@
 #include "nix/fetchers/tarball.hh"
 #include "nix/fetchers/input-cache.hh"
 #include "nix/util/current-process.hh"
+#include "nix/util/file-path.hh"
+#include "nix/util/file-path-impl.hh"
 
 #include "parser-tab.hh"
 
@@ -2629,9 +2631,20 @@ SourcePath EvalState::coerceToPath(const PosIdx pos, Value & v, NixStringContext
     /* Any other value should be coercible to a string, interpreted
        relative to the root filesystem. */
     auto path = coerceToString(pos, v, context, errorCtx, false, false, true).toOwned();
-    if (path == "" || path[0] != '/')
+    bool isAbsolute = false;
+#ifdef _WIN32
+    isAbsolute = std::filesystem::path(path).is_absolute() || (!path.empty() && path[0] == '/');
+#else
+    isAbsolute = !path.empty() && path[0] == '/';
+#endif
+    if (path == "" || !isAbsolute)
         error<EvalError>("string '%1%' doesn't represent an absolute path", path).withTrace(pos, errorCtx).debugThrow();
+
+#ifdef _WIN32
+    return {rootFS, CanonPath(osPathToCanonString(path))};
+#else
     return rootPath(CanonPath(path));
+#endif
 }
 
 StorePath
@@ -3470,3 +3483,4 @@ void forceNoNullByte(std::string_view s, std::function<Pos()> pos)
 }
 
 } // namespace nix
+
