@@ -602,12 +602,7 @@ WindowsSourceAccessor::WindowsSourceAccessor()
 
 std::filesystem::path WindowsSourceAccessor::makeAbsPath(const CanonPath & path)
 {
-    return root.empty()    ? (std::filesystem::path{path.abs()})
-           : path.isRoot() ? /* Don't append a slash for the root of the accessor, since
-                                it can be a non-directory (e.g. in the case of `fetchTree
-                                { type = "file" }`). */
-               root
-                           : root / path.rel();
+    return canonStringToOSPath(path.abs());
 }
 
 void WindowsSourceAccessor::readFile(const CanonPath & path, Sink & sink, fun<void(uint64_t)> sizeCallback)
@@ -750,7 +745,11 @@ void WindowsSourceAccessor::assertNoSymlinks(CanonPath path)
 
 ref<SourceAccessor> getFSSourceAccessor()
 {
+#ifdef _WIN32
+    static auto rootFS = makeFSSourceAccessor(std::filesystem::path{}, /*trackLastModified=*/false);
+#else
     static auto rootFS = makeFSSourceAccessor("/", /*trackLastModified=*/false);
+#endif
     return rootFS;
 }
 
