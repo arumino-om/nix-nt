@@ -34,9 +34,16 @@ namespace nix {
 
 static std::string canonStoreDir(std::string path)
 {
+#ifdef _WIN32
+    std::filesystem::path p(path);
+    if (!p.is_absolute())
+        throw UsageError("store directory path %s is not an absolute path", PathFmt(p));
+    return p.lexically_normal().string();
+#else
     if (path.empty() || path[0] != '/')
         throw UsageError("store directory path \"%s\" is not an absolute path", path);
     return CanonPath(std::move(path)).abs();
+#endif
 }
 
 static std::string canonStoreDir(std::filesystem::path path)

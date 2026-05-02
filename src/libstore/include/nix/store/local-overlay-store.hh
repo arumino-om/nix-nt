@@ -37,7 +37,14 @@ public:
 
     const Setting<AbsolutePath> upperLayer{
         (StoreConfig *) this,
-        "/upper-layer-must-be-set",
+        // This default is intentionally invalid; users must configure it.
+        // On Windows, we use a path that satisfies AbsolutePath's is_absolute()
+        // check while still being clearly a placeholder.
+#ifdef _WIN32
+    "C:/upper-layer-must-be-set",
+#else
+    "/upper-layer-must-be-set",
+#endif
         "upper-layer",
         R"(
           Directory containing the OverlayFS upper layer for this store's store dir.
